@@ -147,18 +147,6 @@ The system is divided into multiple Functional Service Areas (FSAs), each operat
 
 ---
 
-## 👥 Project Team
-
-| Member | Role |
-|---------|------|
-| Member 1 | Systems Analyst |
-| Member 2 | Business Analyst |
-| Member 3 | System Designer |
-| Member 4 | Documentation & QA |
-
-
-
----
 
 ## 📋 GitHub Workflow
 
