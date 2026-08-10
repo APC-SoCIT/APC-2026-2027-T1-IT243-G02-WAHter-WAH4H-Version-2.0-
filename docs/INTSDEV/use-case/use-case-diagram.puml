@@ -1,0 +1,81 @@
+@startuml
+' --- Visual Styles & Configuration ---
+skinparam actorStyle standard
+skinparam packageStyle rectangle
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 12
+skinparam roundcorner 10
+
+' Global Use Case Styling
+skinparam usecase {
+    BackgroundColor #D0E4FF
+    BorderColor #333333
+    ArrowColor #333333
+}
+
+' --- Left Side Actors ---
+actor "Patient Registrar" as pr #red;line:red
+actor "Nurse" as nurse #teal;line:teal
+actor "Doctor" as doc #blue;line:blue
+actor "Pharmacist" as pharm #orange;line:orange
+actor "Laboratory Staff" as lab #magenta;line:magenta
+actor "Radiology Staff" as rad #magenta;line:magenta
+actor "Ancillary Staff" as anc #magenta;line:magenta
+actor "Billing Staff" as bill #dodgerblue;line:dodgerblue
+actor "Hospital\nAdministrator" as h_admin #darkorchid;line:darkorchid
+actor "System Administrator" as s_admin #violet;line:violet
+
+' --- Right Side Actors ---
+actor "WAH Systems" as wah #olive;line:olive
+actor "PhilHealth" as phil #olive;line:olive
+
+' --- Actor Hierarchies / Inheritance ---
+lab -down-> anc
+rad -down-> anc
+
+' --- System Boundary & Use Cases ---
+rectangle "WAH4H V2" #white;line:black;text:black {
+    usecase "Register and manage patient\nidentity" as UC_register
+    usecase "Manage patient scheduling and\nadmission" as UC_schedule
+    usecase "Document and monitor\npatient care" as UC_monitor
+    usecase "Process medication orders\nand dispensing" as UC_medication
+    usecase "Process diagnostic orders\nand results" as UC_diagnostic
+    usecase "Process patient billing and\nclaims" as UC_billing
+    usecase "Generate hospital reports" as UC_reports
+    usecase "Administer system access\nand system audit" as UC_administer
+    usecase "Exchange clinical data (FHIR)" as UC_fhir
+}
+
+' --- Extend Relationships (pointing down to Billing) ---
+UC_monitor .down.> UC_billing : << extends >>
+UC_medication .down.> UC_billing : << extends >>
+UC_diagnostic .down.> UC_billing : << extends >>
+
+' --- Left Side Connections ---
+pr --- UC_register
+pr --- UC_schedule
+
+nurse --- UC_register
+nurse --- UC_schedule
+nurse --- UC_monitor
+
+doc --- UC_monitor
+doc --- UC_medication
+doc --- UC_diagnostic
+
+pharm --- UC_medication
+anc --- UC_diagnostic
+
+bill --- UC_billing
+h_admin --- UC_reports
+
+s_admin --- UC_administer
+s_admin --- UC_fhir
+
+' --- Right Side Connections ---
+UC_register --- wah
+UC_billing --- wah
+UC_billing --- phil
+UC_fhir --- phil
+
+@enduml
