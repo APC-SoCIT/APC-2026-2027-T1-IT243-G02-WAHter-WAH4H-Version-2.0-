@@ -1,0 +1,98 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+
+skinparam usecase {
+    BackgroundColor #D0E0FF
+    BorderColor #2B5B84
+}
+
+skinparam actor {
+    BorderColor black
+}
+
+skinparam note {
+    BackgroundColor #FFF9DB
+    BorderColor #C9B458
+}
+
+' =========================
+' Actors
+' =========================
+
+actor "Patient Registrar" as PR #FF0000
+actor "Nurse" as Nurse #008080
+actor "Doctor" as Doctor #5555FF
+actor "Pharmacist" as Pharm #D96B00
+
+actor "Laboratory Staff" as Lab #FF00FF
+actor "Radiology Staff" as Rad #FF00FF
+actor "Ancillary Staff" as Ancillary #FF00FF
+
+actor "Billing Staff" as Billing #0080FF
+actor "Hospital\nAdministrator" as HospAdmin #C000FF
+actor "System Administrator" as SysAdmin #E0B0FF
+
+actor "WAH Systems" as WAH #8B7E66
+
+' =========================
+' Actor Generalization
+' =========================
+
+Lab --|> Ancillary
+Rad --|> Ancillary
+
+' =========================
+' System Boundary
+' =========================
+
+rectangle "WAH4H V2" {
+
+    usecase "Register and Manage\nPatient Identity" as UC1
+
+    usecase "Schedule and Admit\nPatients" as UC2
+
+    usecase "Document and Monitor\nPatient Care" as UC3
+
+    usecase "Manage Medication Orders\nand Dispensing" as UC4
+
+    usecase "Manage Diagnostic Orders\nand Results" as UC5
+
+    usecase "Manage Patient Billing and\nPrepare PhilHealth eClaims" as UC6
+
+    usecase "Generate DOH\nReport Exports" as UC7
+
+    usecase "Administer System Access\nand Audit" as UC8
+
+    usecase "Exchange Clinical\nData (FHIR)" as UC9
+}
+
+' =========================
+' Actor Associations
+' =========================
+
+PR -- UC1
+PR -- UC2
+
+Nurse -- UC2
+Nurse -- UC3
+
+Doctor -- UC3
+Doctor -- UC4
+Doctor -- UC5
+
+Pharm -- UC4
+
+Ancillary -- UC5
+
+Billing -- UC6
+
+HospAdmin -- UC7
+
+SysAdmin -- UC8
+SysAdmin -- UC9
+
+WAH -- UC9
+
+@enduml

@@ -1,0 +1,128 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+
+' Set package style to folder (tabbed shape)
+skinparam packageStyle folder
+
+' Package styling to match the image aesthetics
+skinparam package {
+    BackgroundColor white
+    BorderColor #888888
+    BorderStyle dashed
+    FontColor #444444
+}
+
+' Use Case styling
+skinparam usecase {
+    BackgroundColor #D0E0FF
+    BorderColor #2B5B84
+}
+
+' Actor Colors matching the diagram
+skinparam actor {
+    BorderColor black
+}
+
+actor "Patient Registrar" as PR #FF7F7F
+actor "Nurse" as Nurse #7FCF97
+actor "Doctor" as Doctor #8B92EE
+actor "Pharmacist" as Pharm #FFB380
+
+actor "Laboratory Staff" as Lab #E06666
+actor "Radiology Staff" as Rad #C27BA0
+actor "Ancillary Staff" as Ancillary #D982B5
+
+actor "Billing Staff" as Billing #6FA8DC
+actor "Hospital Administrator" as HospAdmin #C27BA0
+actor "System Administrator" as SysAdmin #B7B7B7
+
+actor "PhilHealth" as PhilHealth #8C7B75
+actor "WAH Systems" as WAH #8C7B75
+
+' Generalization relationships
+Lab --|> Ancillary
+Rad --|> Ancillary
+
+rectangle "WAH4H V2" {
+
+    package "Patient Administration" {
+        usecase "Register patient\nidentity" as UC1
+        usecase "Merge duplicate\npatient records" as UC2
+        usecase "Schedule patient\nadmission" as UC3
+        usecase "Provision bed\nassignment" as UC4
+    }
+
+    package "Clinical Operations" {
+        usecase "Chart clinical\nencounter" as UC5
+        usecase "Formulate\ndiagnosis" as UC6
+        usecase "Finalize discharge\nsummary" as UC7
+        usecase "Acknowledge\ncritical alert" as UC8
+        usecase "Prescribe\nmedication order" as UC9
+        usecase "Dispense\nmedication" as UC10
+        usecase "Fulfill diagnostic\norder" as UC11
+    }
+
+    package "Billing & Claims" {
+        usecase "Itemize patient\ncharges" as UC12
+        usecase "Prepare\nPhilHealth claim" as UC13
+    }
+
+    package "Interoperability & Governance" {
+        usecase "Exchange clinical\ndata" as UC14
+        usecase "Compile\nregulatory report" as UC15
+        usecase "Inspect audit trail" as UC16
+    }
+}
+
+' Actor to Use Case Connections
+PR -- UC1
+PR -- UC2
+PR -- UC3
+PR -- UC4
+
+Nurse -- UC3
+Nurse -- UC4
+Nurse -- UC5
+Nurse -- UC7
+Nurse -- UC8
+
+Doctor -- UC5
+Doctor -- UC6
+Doctor -- UC7
+Doctor -- UC8
+Doctor -- UC9
+
+Pharm -- UC10
+
+Ancillary -- UC11
+
+Billing -- UC12
+Billing -- UC13
+
+HospAdmin -- UC15
+
+SysAdmin -- UC14
+SysAdmin -- UC15
+SysAdmin -- UC16
+
+' External Actors
+UC14 -- PhilHealth
+UC14 -- WAH
+
+' Internal Relationships
+UC2 .> UC1 : <<extends>>
+UC3 .> UC4 : <<include>>
+
+UC8 .> UC5 : <<extends>>
+UC8 .> UC11 : <<extends>>
+
+UC10 .> UC9 : <<include>>
+
+UC12 .> UC5 : <<extends>>
+UC12 .> UC10 : <<extends>>
+UC12 .> UC11 : <<extends>>
+
+UC13 .> UC12 : <<extends>>
+@enduml
