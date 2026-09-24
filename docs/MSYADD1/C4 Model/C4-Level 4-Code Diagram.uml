@@ -1,1 +1,228 @@
+@startuml
+!theme plain
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 60
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam classFontStyle bold
+skinparam classFontSize 13
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #333333
+skinparam classArrowColor #333333
+skinparam noteBackgroundColor #F8F8F8
+skinparam noteBorderColor #CCCCCC
+hide empty members
 
+package "WAHter (WAH2.0)\nHospital Information System\n[Software System]" as WAH2 {
+
+    package "Clinical Records Service" as CRS {
+
+        class EncounterController <<Controller>> {
+            + createEncounter(dto: CreateEncounterDto) : Encounter
+            + getEncounter(id: string) : Encounter
+            + updateProgressNote(id: string, dto: ProgressNoteDto) : void
+            + discharge(id: string) : DischargeSummary
+        }
+
+        class VitalSignsController <<Controller>> {
+            + recordVitals(dto: RecordVitalsDto) : VitalSign
+            + getVitalsHistory(patientId: string) : VitalSign[]
+            + getMewsScore(patientId: string) : MewsScoreDto
+        }
+
+        class DiagnosisController <<Controller>> {
+            + assignDiagnosis(dto: AssignDiagnosisDto) : Diagnosis
+            + getDiagnoses(encounterId: string) : Diagnosis[]
+        }
+
+        class EncounterService <<Service>> {
+            - repo : EncounterRepository
+            - publisher : EventPublisher
+            + create(dto: CreateEncounterDto) : Encounter
+            + findById(id: string) : Encounter
+            + appendNote(id: string, note: ProgressNote) : void
+            + discharge(id: string) : DischargeSummary
+        }
+
+        class VitalSignsService <<Service>> {
+            - repo : VitalSignsRepository
+            - mews : IMewsCalculator
+            - publisher : EventPublisher
+            + record(dto: RecordVitalsDto) : VitalSign
+            + validateRanges(vitals: VitalSign) : ValidationResult
+            + history(patientId: string) : VitalSign[]
+        }
+
+        class MewsCalculatorService <<Service>> {
+            + calculate(vitals: VitalSign) : MewsScore
+            + classify(score: number) : RiskLevel
+            - scoreRespiratory(rate: number) : number
+            - scoreSystolic(bp: number) : number
+            - scoreHeartRate(hr: number) : number
+            - scoreTemperature(temp: number) : number
+            - scoreConsciousness(avpu: string) : number
+            - scoreOxygen(sat: number) : number
+        }
+
+        class DiagnosisService <<Service>> {
+            - repo : DiagnosisRepository
+            + assign(dto: AssignDiagnosisDto) : Diagnosis
+            + validateIcd10(code: string) : boolean
+        }
+
+        class EncounterRepository <<Repository>> {
+            + save(entity: Encounter) : Encounter
+            + findById(id: string) : Encounter
+            + findByPatient(patientId: string) : Encounter[]
+        }
+
+        class VitalSignsRepository <<Repository>> {
+            + save(entity: VitalSign) : VitalSign
+            + findByPatient(patientId: string) : VitalSign[]
+        }
+
+        class DiagnosisRepository <<Repository>> {
+            + save(entity: Diagnosis) : Diagnosis
+            + findByEncounter(encounterId: string) : Diagnosis[]
+        }
+
+        class Encounter <<Entity>> {
+            + id : string
+            + patientId : string
+            + encounterType : EncounterType
+            + admittedAt : Date
+            + dischargedAt : Date
+            + progressNotes : JSONB
+            + dischargeSummary : JSONB
+        }
+
+        class VitalSign <<Entity>> {
+            + id : string
+            + patientId : string
+            + encounterId : string
+            + recordedAt : Date
+            + measurements : JSONB
+            + mewsScore : number
+            + riskLevel : RiskLevel
+        }
+
+        class Diagnosis <<Entity>> {
+            + id : string
+            + encounterId : string
+            + icd10Code : string
+            + description : string
+            + diagnosedAt : Date
+        }
+
+        class EventPublisher <<Publisher>> {
+            - channel : RabbitMQChannel
+            + publish(routingKey: string, event: WahEvent) : void
+        }
+
+        class PatientAdmittedConsumer <<Consumer>> {
+            - service : EncounterService
+            - guard : IdempotencyGuard
+            + handle(event: PatientAdmittedEvent) : void
+        }
+
+        class PatientDischargedConsumer <<Consumer>> {
+            - service : EncounterService
+            - guard : IdempotencyGuard
+            + handle(event: PatientDischargedEvent) : void
+        }
+
+        interface IMewsCalculator <<Interface>> {
+            + calculate(vitals: VitalSign) : MewsScore
+            + classify(score: number) : RiskLevel
+        }
+
+        class CreateEncounterDto <<DTO>> {
+            + patientId : string
+            + encounterType : EncounterType
+            + attendingPhysicianId : string
+        }
+
+        class RecordVitalsDto <<DTO>> {
+            + patientId : string
+            + encounterId : string
+            + respiratoryRate : number
+            + oxygenSaturation : number
+            + temperature : number
+            + systolicBp : number
+            + heartRate : number
+            + consciousness : string
+        }
+
+        class MewsScoreDto <<DTO>> {
+            + patientId : string
+            + score : number
+            + riskLevel : RiskLevel
+            + computedAt : Date
+        }
+
+        class IdempotencyGuard <<Guard>> {
+            - processedIds : Set<string>
+            + isDuplicate(eventId: string) : boolean
+            + record(eventId: string) : void
+        }
+
+        EncounterController --> EncounterService : delegates
+        VitalSignsController --> VitalSignsService : delegates
+        DiagnosisController --> DiagnosisService : delegates
+
+        EncounterService --> EncounterRepository : uses
+        EncounterService --> EventPublisher : publishes
+        VitalSignsService --> VitalSignsRepository : uses
+        VitalSignsService --> IMewsCalculator : depends on
+        VitalSignsService --> EventPublisher : publishes
+        DiagnosisService --> DiagnosisRepository : uses
+
+        MewsCalculatorService ..|> IMewsCalculator : implements
+
+        EncounterRepository --> Encounter : manages
+        VitalSignsRepository --> VitalSign : manages
+        DiagnosisRepository --> Diagnosis : manages
+
+        PatientAdmittedConsumer --> EncounterService : invokes
+        PatientDischargedConsumer --> EncounterService : invokes
+        PatientAdmittedConsumer ..> IdempotencyGuard : guards
+        PatientDischargedConsumer ..> IdempotencyGuard : guards
+
+        EncounterController ..> CreateEncounterDto : accepts
+        VitalSignsController ..> RecordVitalsDto : accepts
+        VitalSignsController ..> MewsScoreDto : returns
+    }
+}
+
+note right of EncounterController
+    LAYER 1 - Controller
+    HTTP entry from Kong API Gateway
+end note
+
+note right of EncounterService
+    LAYER 2 - Service
+    Business logic and orchestration
+end note
+
+note right of EncounterRepository
+    LAYER 3 - Repository
+    Data access via TypeORM
+end note
+
+note right of Encounter
+    LAYER 4 - Entity
+    JSONB columns for variable-shape data
+end note
+
+note right of EventPublisher
+    LAYER 5 - Event Publisher
+    RabbitMQ wah.events exchange
+end note
+
+note right of PatientAdmittedConsumer
+    LAYER 5 - Event Consumer
+    Idempotent, DLQ-backed
+end note
+
+@enduml
